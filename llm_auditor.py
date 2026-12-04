@@ -533,11 +533,19 @@ class LocalToolCallingLLM:
             try:
                 parsed = json.loads(raw_json)
                 if isinstance(parsed, dict) and "name" in parsed:
+                    raw_args = parsed.get("arguments", {}) or {}
+                    if isinstance(raw_args, str):
+                        try:
+                            raw_args = json.loads(raw_args)
+                        except json.JSONDecodeError:
+                            raw_args = {}
+                    if not isinstance(raw_args, dict):
+                        raw_args = {}
                     calls.append(
                         {
                             "id": f"local_call_{idx}",
                             "name": parsed["name"],
-                            "arguments": parsed.get("arguments", {}) or {},
+                            "arguments": raw_args,
                         }
                     )
             except json.JSONDecodeError:
@@ -545,12 +553,13 @@ class LocalToolCallingLLM:
         return calls
 
     def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
-        prompt_text = self.tokenizer.apply_chat_template(
-            messages,
-            tools=tools,
-            tokenize=False,
-            add_generation_prompt=True,
-        )
+        template_kwargs: dict[str, Any] = {
+            "tokenize": False,
+            "add_generation_prompt": True,
+        }
+        if tools:
+            template_kwargs["tools"] = tools
+        prompt_text = self.tokenizer.apply_chat_template(messages, **template_kwargs)
         inputs = self.tokenizer([prompt_text], return_tensors="pt")
         with torch.no_grad():
             generated_ids = self.model.generate(
@@ -561,7 +570,7 @@ class LocalToolCallingLLM:
             )
         new_tokens = generated_ids[0][inputs["input_ids"].shape[1] :]
         reply = self.tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
-        tool_calls = self._parse_tool_calls(reply)
+        tool_calls = self._parse_tool_calls(reply) if tools else []
         clean_content = re.sub(r"<tool_call>.*?</tool_call>", "", reply, flags=re.DOTALL).strip()
         return {"content": clean_content, "tool_calls": tool_calls, "raw_reply": reply}
 
@@ -676,6 +685,7 @@ class AgenticDataAuditor:
             {"role": "user", "content": user_prompt},
         ]
         executed_tools: list[dict[str, Any]] = []
+        seen_calls: set[tuple[str, str]] = set()
 
         for _ in range(max_tool_rounds):
             response = self.llm.chat(messages, tools=TOOL_SCHEMAS)
@@ -689,6 +699,25 @@ class AgenticDataAuditor:
                     "answer": response["content"],
                 }
 
+            novel_calls: list[dict[str, Any]] = []
+            for tc in tool_calls:
+                fn_args = tc.get("arguments", {})
+                if isinstance(fn_args, str):
+                    try:
+                        fn_args = json.loads(fn_args)
+                    except json.JSONDecodeError:
+                        fn_args = {}
+                if not isinstance(fn_args, dict):
+                    fn_args = {}
+                tc["arguments"] = fn_args
+                sig = (tc["name"], json.dumps(fn_args, sort_keys=True))
+                if sig not in seen_calls:
+                    seen_calls.add(sig)
+                    novel_calls.append(tc)
+
+            if not novel_calls:
+                break
+
             assistant_msg: dict[str, Any] = {
                 "role": "assistant",
                 "content": response.get("content", "") or "",
@@ -701,14 +730,14 @@ class AgenticDataAuditor:
                             "arguments": json.dumps(tc["arguments"]),
                         },
                     }
-                    for tc in tool_calls
+                    for tc in novel_calls
                 ],
             }
             messages.append(assistant_msg)
 
-            for tc in tool_calls:
+            for tc in novel_calls:
                 fn_name = tc["name"]
-                fn_args = tc.get("arguments", {})
+                fn_args = tc["arguments"]
                 fn = self.tool_dispatch.get(fn_name)
                 if fn is None:
                     result: dict[str, Any] = {"error": f"Unknown tool '{fn_name}'"}
@@ -730,7 +759,13 @@ class AgenticDataAuditor:
                     }
                 )
 
-        # Final synthesis turn if tool rounds exhausted
+        # Final synthesis turn without tools
+        messages.append(
+            {
+                "role": "user",
+                "content": "Summarize the exact findings from the tool outputs above directly in plain prose and bullet points without calling any more tools.",
+            }
+        )
         final_resp = self.llm.chat(messages, tools=[])
         return {
             "backend": self.backend_name,

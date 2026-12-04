@@ -205,3 +205,4 @@ Built strictly from `torch.nn` primitives (zero `torchvision.models`, `timm`, or
 - **Final Epoch (10):** `train_loss=2.0398`, `val_loss=2.0190`, `val_fg_IoU=0.739`, `val_bbox_IoU=0.688`
 - **Generalization Gap (`val - train`):** `-0.0208` (healthy convergence with no overfitting)
 - **Top Vector Store Hits:** `training_epoch_1` (`0.5739`), `training_epoch_7` (`0.5720`), `training_epoch_8` (`0.5718`)
+- **Full End-to-End Demo Transcript:** Recorded in [`logs/auditor_demo.txt`](logs/auditor_demo.txt) across all 3 scenarios (`compute_bbox_area_audit`, `compute_class_imbalance_report`, `analyze_training_health`).
