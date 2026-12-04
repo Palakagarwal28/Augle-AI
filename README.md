@@ -174,6 +174,13 @@ Built strictly from `torch.nn` primitives (zero `torchvision.models`, `timm`, or
 2026-12-04 16:06:54,749 | INFO | train | Epoch 02/10 | lr=0.00100 | train_loss=2.5354 | val_loss=2.4430 | val_fg_IoU=0.614 | val_bbox_IoU=0.652 | val_cls_acc=0.871 | best=True (70.3s)
 2026-12-04 16:08:02,979 | INFO | train | Epoch 03/10 | lr=0.00100 | train_loss=2.4326 | val_loss=2.8462 | val_fg_IoU=0.641 | val_bbox_IoU=0.611 | val_cls_acc=0.871 | best=False (68.2s)
 2026-12-04 16:09:14,203 | INFO | train | Epoch 04/10 | lr=0.00096 | train_loss=2.3120 | val_loss=2.2126 | val_fg_IoU=0.687 | val_bbox_IoU=0.634 | val_cls_acc=0.871 | best=True (71.2s)
+2026-12-04 16:10:28,753 | INFO | train | Epoch 05/10 | lr=0.00086 | train_loss=2.2550 | val_loss=2.2752 | val_fg_IoU=0.687 | val_bbox_IoU=0.586 | val_cls_acc=0.871 | best=False (74.5s)
+2026-12-04 16:11:39,150 | INFO | train | Epoch 06/10 | lr=0.00071 | train_loss=2.1147 | val_loss=2.0966 | val_fg_IoU=0.722 | val_bbox_IoU=0.647 | val_cls_acc=0.871 | best=True (70.4s)
+2026-12-04 16:12:49,532 | INFO | train | Epoch 07/10 | lr=0.00053 | train_loss=2.0875 | val_loss=2.0201 | val_fg_IoU=0.721 | val_bbox_IoU=0.674 | val_cls_acc=0.871 | best=True (70.4s)
+2026-12-04 16:13:58,414 | INFO | train | Epoch 08/10 | lr=0.00034 | train_loss=2.0627 | val_loss=2.0134 | val_fg_IoU=0.727 | val_bbox_IoU=0.682 | val_cls_acc=0.871 | best=True (68.9s)
+2026-12-04 16:15:14,364 | INFO | train | Epoch 09/10 | lr=0.00019 | train_loss=2.0442 | val_loss=2.0224 | val_fg_IoU=0.730 | val_bbox_IoU=0.677 | val_cls_acc=0.871 | best=False (75.9s)
+2026-12-04 16:16:33,171 | INFO | train | Epoch 10/10 | lr=0.00009 | train_loss=2.0398 | val_loss=2.0190 | val_fg_IoU=0.739 | val_bbox_IoU=0.688 | val_cls_acc=0.871 | best=False (78.8s)
+2026-12-04 16:16:33,427 | INFO | train | Saved training metrics log to logs\training_metrics.json
 ```
 
 ### 4. Phase 3 — Agentic RAG & Python Tool-Calling Audit Outputs
@@ -192,3 +199,9 @@ Built strictly from `torch.nn` primitives (zero `torchvision.models`, `timm`, or
   - `microchip`: `224` (`25.66%` share, `92.9%` image coverage, median rel area `69.33%`)
   - `capacitor`: `171` (`19.59%` share, `67.1%` image coverage, median rel area `4.25%`)
   - `connector`: `133` (`15.23%` share, `52.9%` image coverage, median rel area `2.21%`)
+
+#### Tool 3: `analyze_training_health()` + Vector Store Retrieval (`171` chunks, `384`-d)
+- **Best Checkpoint:** Epoch `8` (`val_loss=2.0134`, `val_fg_IoU=0.7269`, `val_bbox_IoU=0.6824`, `val_cls_acc=0.8705`)
+- **Final Epoch (10):** `train_loss=2.0398`, `val_loss=2.0190`, `val_fg_IoU=0.739`, `val_bbox_IoU=0.688`
+- **Generalization Gap (`val - train`):** `-0.0208` (healthy convergence with no overfitting)
+- **Top Vector Store Hits:** `training_epoch_1` (`0.5739`), `training_epoch_7` (`0.5720`), `training_epoch_8` (`0.5718`)

@@ -1,0 +1,273 @@
+{
+  "model_name": "AuglePCBNet",
+  "trainable_parameters": 1860845,
+  "device": "cpu",
+  "image_size": 192,
+  "batch_size": 8,
+  "train_samples": 124,
+  "val_samples": 31,
+  "categories": {
+    "0": "circuit_board",
+    "1": "microchip",
+    "2": "capacitor",
+    "3": "connector"
+  },
+  "best_epoch": 8,
+  "best_val_loss": 2.0134,
+  "early_stopped": false,
+  "best_checkpoint": "checkpoints\\best_model.pt",
+  "tensorboard_log_dir": "runs\\augle_pcb_cnn",
+  "timestamp_utc": "2026-12-04T10:46:33.424076+00:00",
+  "epochs": [
+    {
+      "epoch": 1,
+      "lr": 0.0005,
+      "grad_norm": 5.0,
+      "duration_sec": 75.26,
+      "is_best": true,
+      "train": {
+        "total": 3.1055,
+        "seg": 1.4516,
+        "bbox": 0.7664,
+        "cls": 0.6303,
+        "cls_acc": 0.875,
+        "bbox_iou": 0.4307,
+        "fg_iou": 0.537
+      },
+      "val": {
+        "total": 2.669,
+        "seg": 1.2638,
+        "bbox": 0.5864,
+        "cls": 0.6569,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.5492,
+        "fg_iou": 0.5701
+      }
+    },
+    {
+      "epoch": 2,
+      "lr": 0.001,
+      "grad_norm": 5.0,
+      "duration_sec": 70.31,
+      "is_best": true,
+      "train": {
+        "total": 2.5354,
+        "seg": 1.0944,
+        "bbox": 0.635,
+        "cls": 0.6105,
+        "cls_acc": 0.8984,
+        "bbox_iou": 0.5188,
+        "fg_iou": 0.6584
+      },
+      "val": {
+        "total": 2.443,
+        "seg": 1.2814,
+        "bbox": 0.4559,
+        "cls": 0.5971,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.6518,
+        "fg_iou": 0.614
+      }
+    },
+    {
+      "epoch": 3,
+      "lr": 0.001,
+      "grad_norm": 4.9639,
+      "duration_sec": 68.21,
+      "is_best": false,
+      "train": {
+        "total": 2.4326,
+        "seg": 1.019,
+        "bbox": 0.6317,
+        "cls": 0.5826,
+        "cls_acc": 0.8906,
+        "bbox_iou": 0.521,
+        "fg_iou": 0.6819
+      },
+      "val": {
+        "total": 2.8462,
+        "seg": 1.6067,
+        "bbox": 0.5068,
+        "cls": 0.5992,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.611,
+        "fg_iou": 0.6413
+      }
+    },
+    {
+      "epoch": 4,
+      "lr": 0.000964,
+      "grad_norm": 4.8537,
+      "duration_sec": 71.22,
+      "is_best": true,
+      "train": {
+        "total": 2.312,
+        "seg": 0.972,
+        "bbox": 0.6015,
+        "cls": 0.5472,
+        "cls_acc": 0.8984,
+        "bbox_iou": 0.539,
+        "fg_iou": 0.677
+      },
+      "val": {
+        "total": 2.2126,
+        "seg": 1.0363,
+        "bbox": 0.4786,
+        "cls": 0.5731,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.6335,
+        "fg_iou": 0.6874
+      }
+    },
+    {
+      "epoch": 5,
+      "lr": 0.000861,
+      "grad_norm": 4.4701,
+      "duration_sec": 74.55,
+      "is_best": false,
+      "train": {
+        "total": 2.255,
+        "seg": 0.9251,
+        "bbox": 0.5659,
+        "cls": 0.6013,
+        "cls_acc": 0.9062,
+        "bbox_iou": 0.566,
+        "fg_iou": 0.6946
+      },
+      "val": {
+        "total": 2.2752,
+        "seg": 0.9965,
+        "bbox": 0.5322,
+        "cls": 0.6005,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.5856,
+        "fg_iou": 0.6875
+      }
+    },
+    {
+      "epoch": 6,
+      "lr": 0.000707,
+      "grad_norm": 4.2366,
+      "duration_sec": 70.4,
+      "is_best": true,
+      "train": {
+        "total": 2.1147,
+        "seg": 0.8909,
+        "bbox": 0.5507,
+        "cls": 0.4971,
+        "cls_acc": 0.9141,
+        "bbox_iou": 0.5789,
+        "fg_iou": 0.7173
+      },
+      "val": {
+        "total": 2.0966,
+        "seg": 0.9423,
+        "bbox": 0.4604,
+        "cls": 0.5796,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.6467,
+        "fg_iou": 0.7217
+      }
+    },
+    {
+      "epoch": 7,
+      "lr": 0.000525,
+      "grad_norm": 3.6692,
+      "duration_sec": 70.38,
+      "is_best": true,
+      "train": {
+        "total": 2.0875,
+        "seg": 0.8776,
+        "bbox": 0.5347,
+        "cls": 0.5097,
+        "cls_acc": 0.8906,
+        "bbox_iou": 0.5912,
+        "fg_iou": 0.7213
+      },
+      "val": {
+        "total": 2.0201,
+        "seg": 0.9281,
+        "bbox": 0.4227,
+        "cls": 0.5724,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.6736,
+        "fg_iou": 0.7207
+      }
+    },
+    {
+      "epoch": 8,
+      "lr": 0.000343,
+      "grad_norm": 3.9233,
+      "duration_sec": 68.88,
+      "is_best": true,
+      "train": {
+        "total": 2.0627,
+        "seg": 0.859,
+        "bbox": 0.5309,
+        "cls": 0.5092,
+        "cls_acc": 0.9062,
+        "bbox_iou": 0.5915,
+        "fg_iou": 0.7343
+      },
+      "val": {
+        "total": 2.0134,
+        "seg": 0.932,
+        "bbox": 0.4138,
+        "cls": 0.5758,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.6824,
+        "fg_iou": 0.7269
+      }
+    },
+    {
+      "epoch": 9,
+      "lr": 0.000189,
+      "grad_norm": 3.6206,
+      "duration_sec": 75.95,
+      "is_best": false,
+      "train": {
+        "total": 2.0442,
+        "seg": 0.8543,
+        "bbox": 0.5319,
+        "cls": 0.4899,
+        "cls_acc": 0.9062,
+        "bbox_iou": 0.59,
+        "fg_iou": 0.7421
+      },
+      "val": {
+        "total": 2.0224,
+        "seg": 0.9274,
+        "bbox": 0.4198,
+        "cls": 0.5816,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.6769,
+        "fg_iou": 0.73
+      }
+    },
+    {
+      "epoch": 10,
+      "lr": 8.6e-05,
+      "grad_norm": 3.6407,
+      "duration_sec": 78.8,
+      "is_best": false,
+      "train": {
+        "total": 2.0398,
+        "seg": 0.842,
+        "bbox": 0.5197,
+        "cls": 0.5228,
+        "cls_acc": 0.8984,
+        "bbox_iou": 0.6059,
+        "fg_iou": 0.7196
+      },
+      "val": {
+        "total": 2.019,
+        "seg": 0.9335,
+        "bbox": 0.4075,
+        "cls": 0.5928,
+        "cls_acc": 0.8705,
+        "bbox_iou": 0.6876,
+        "fg_iou": 0.7388
+      }
+    }
+  ]
+}
