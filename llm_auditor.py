@@ -514,10 +514,10 @@ class LocalToolCallingLLM:
         logger.info("Loading local tool-calling LLM (%s) on CPU...", model_id)
         try:
             self.tokenizer = AutoTokenizer.from_pretrained(model_id, local_files_only=True)
-            self.model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float32, local_files_only=True)
+            self.model = AutoModelForCausalLM.from_pretrained(model_id, local_files_only=True)
         except Exception:
             self.tokenizer = AutoTokenizer.from_pretrained(model_id)
-            self.model = AutoModelForCausalLM.from_pretrained(model_id, dtype=torch.float32)
+            self.model = AutoModelForCausalLM.from_pretrained(model_id)
         self.model.eval()
 
     @staticmethod
@@ -578,46 +578,125 @@ class LocalToolCallingLLM:
 class APIToolCallingLLM:
     """OpenAI / Groq compatible tool-calling chat client."""
 
+    GROQ_PREFERRED_MODELS = (
+        "llama-3.3-70b-versatile",
+        "meta-llama/llama-4-scout-17b-16e-instruct",
+        "llama-3.1-8b-instant",
+        "qwen/qwen3-32b",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b",
+    )
+
     def __init__(self, provider: str, model: str | None = None) -> None:
         self.provider = provider
         if provider == "openai":
             from openai import OpenAI
 
             self.client = OpenAI()
-            self.model = model or "gpt-4o-mini"
+            self.model = model or os.getenv("OPENAI_MODEL") or "gpt-4o-mini"
+        elif provider == "gemini":
+            from openai import OpenAI
+
+            api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+            if not api_key:
+                raise ValueError("Set GEMINI_API_KEY or GOOGLE_API_KEY for Google AI Studio.")
+            self.client = OpenAI(
+                api_key=api_key,
+                base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
+            )
+            self.model = model or os.getenv("GEMINI_MODEL") or "gemini-2.5-flash"
         elif provider == "groq":
             from groq import Groq
 
             self.client = Groq()
-            self.model = model or "llama-3.3-70b-versatile"
+            self.model = model or os.getenv("GROQ_MODEL") or "llama-3.3-70b-versatile"
         else:
             raise ValueError(f"Unsupported API provider: {provider}")
 
+    def _pick_available_groq_model(self) -> str | None:
+        """Query Groq /models and select the best available chat/tool-calling model."""
+        models = [m.id for m in self.client.models.list().data]
+        excluded = ("whisper", "tts", "playai", "guard", "safeguard", "orpheus")
+        candidates = [mid for mid in models if not any(tag in mid.lower() for tag in excluded)]
+        for preferred in self.GROQ_PREFERRED_MODELS:
+            if preferred in candidates and preferred != self.model:
+                return preferred
+        for mid in candidates:
+            if mid != self.model:
+                return mid
+        return None
+
     def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
-        resp = self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            tools=tools,
-            tool_choice="auto",
-            temperature=0.1,
-        )
+        kwargs: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0.1,
+        }
+        if tools:
+            kwargs["tools"] = tools
+            kwargs["tool_choice"] = "auto"
+
+        try:
+            resp = self.client.chat.completions.create(**kwargs)
+        except Exception as exc:
+            err_str = str(exc).lower()
+            if self.provider == "groq" and ("model_not_found" in err_str or "does not exist" in err_str or "404" in err_str):
+                fallback = self._pick_available_groq_model()
+                if fallback:
+                    logger.warning("Groq model '%s' unavailable; switching to '%s'.", self.model, fallback)
+                    self.model = fallback
+                    kwargs["model"] = fallback
+                    resp = self.client.chat.completions.create(**kwargs)
+                else:
+                    raise
+            else:
+                raise
+
         msg = resp.choices[0].message
         tool_calls: list[dict[str, Any]] = []
         if getattr(msg, "tool_calls", None):
-            for tc in msg.tool_calls:
+            for idx, tc in enumerate(msg.tool_calls):
                 args = json.loads(tc.function.arguments) if tc.function.arguments else {}
-                tool_calls.append({"id": tc.id, "name": tc.function.name, "arguments": args})
+                tool_calls.append({"id": tc.id or f"{self.provider}_call_{idx}", "name": tc.function.name, "arguments": args})
         return {"content": msg.content or "", "tool_calls": tool_calls}
 
 
+def load_dotenv_file(env_path: Path = Path(".env")) -> None:
+    """Load key=value pairs from a local .env file without overriding existing env vars."""
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
 def select_llm_backend(requested: str = "auto") -> tuple[str, Any]:
-    """Select working LLM backend (OpenAI -> Groq -> Local Qwen2.5-1.5B-Instruct)."""
+    """Select working LLM backend (Gemini -> OpenAI -> Groq -> Local Qwen2.5)."""
+    load_dotenv_file()
+    if requested == "gemini":
+        return "gemini", APIToolCallingLLM("gemini")
     if requested == "openai":
         return "openai", APIToolCallingLLM("openai")
     if requested == "groq":
         return "groq", APIToolCallingLLM("groq")
     if requested == "local":
         return "local", LocalToolCallingLLM()
+
+    if os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"):
+        try:
+            client = APIToolCallingLLM("gemini")
+            client.client.models.list()
+            return "gemini", client
+        except Exception as exc:
+            logger.warning("GEMINI_API_KEY check failed (%s); checking fallback.", exc)
 
     if os.getenv("OPENAI_API_KEY"):
         try:
@@ -836,7 +915,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--coco-json", type=Path, default=Path("data/annotations/instances_pcb.json"))
     parser.add_argument("--metrics-json", type=Path, default=Path("logs/training_metrics.json"))
     parser.add_argument("--vector-dir", type=Path, default=Path("data/vector_store"))
-    parser.add_argument("--backend", choices=["auto", "openai", "groq", "local"], default="auto")
+    parser.add_argument("--backend", choices=["auto", "gemini", "openai", "groq", "local"], default="auto")
     parser.add_argument("--rebuild-index", action="store_true")
     parser.add_argument("--demo", action="store_true", help="Run built-in multi-scenario tool-calling demo.")
     parser.add_argument("--query", type=str, default=None, help="Single natural-language audit query.")

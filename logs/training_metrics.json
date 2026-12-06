@@ -17,13 +17,13 @@
   "early_stopped": false,
   "best_checkpoint": "checkpoints\\best_model.pt",
   "tensorboard_log_dir": "runs\\augle_pcb_cnn",
-  "timestamp_utc": "2026-12-04T10:46:33.424076+00:00",
+  "timestamp_utc": "2026-12-05T07:54:04.178639+00:00",
   "epochs": [
     {
       "epoch": 1,
       "lr": 0.0005,
       "grad_norm": 5.0,
-      "duration_sec": 75.26,
+      "duration_sec": 86.23,
       "is_best": true,
       "train": {
         "total": 3.1055,
@@ -48,7 +48,7 @@
       "epoch": 2,
       "lr": 0.001,
       "grad_norm": 5.0,
-      "duration_sec": 70.31,
+      "duration_sec": 80.93,
       "is_best": true,
       "train": {
         "total": 2.5354,
@@ -73,7 +73,7 @@
       "epoch": 3,
       "lr": 0.001,
       "grad_norm": 4.9639,
-      "duration_sec": 68.21,
+      "duration_sec": 102.05,
       "is_best": false,
       "train": {
         "total": 2.4326,
@@ -98,7 +98,7 @@
       "epoch": 4,
       "lr": 0.000964,
       "grad_norm": 4.8537,
-      "duration_sec": 71.22,
+      "duration_sec": 91.83,
       "is_best": true,
       "train": {
         "total": 2.312,
@@ -123,7 +123,7 @@
       "epoch": 5,
       "lr": 0.000861,
       "grad_norm": 4.4701,
-      "duration_sec": 74.55,
+      "duration_sec": 79.42,
       "is_best": false,
       "train": {
         "total": 2.255,
@@ -148,7 +148,7 @@
       "epoch": 6,
       "lr": 0.000707,
       "grad_norm": 4.2366,
-      "duration_sec": 70.4,
+      "duration_sec": 95.32,
       "is_best": true,
       "train": {
         "total": 2.1147,
@@ -173,7 +173,7 @@
       "epoch": 7,
       "lr": 0.000525,
       "grad_norm": 3.6692,
-      "duration_sec": 70.38,
+      "duration_sec": 80.71,
       "is_best": true,
       "train": {
         "total": 2.0875,
@@ -198,7 +198,7 @@
       "epoch": 8,
       "lr": 0.000343,
       "grad_norm": 3.9233,
-      "duration_sec": 68.88,
+      "duration_sec": 80.42,
       "is_best": true,
       "train": {
         "total": 2.0627,
@@ -223,7 +223,7 @@
       "epoch": 9,
       "lr": 0.000189,
       "grad_norm": 3.6206,
-      "duration_sec": 75.95,
+      "duration_sec": 105.29,
       "is_best": false,
       "train": {
         "total": 2.0442,
@@ -248,7 +248,7 @@
       "epoch": 10,
       "lr": 8.6e-05,
       "grad_norm": 3.6407,
-      "duration_sec": 78.8,
+      "duration_sec": 116.98,
       "is_best": false,
       "train": {
         "total": 2.0398,

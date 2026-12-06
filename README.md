@@ -148,6 +148,15 @@ Built strictly from `torch.nn` primitives (zero `torchvision.models`, `timm`, or
 
 ## End-to-End Demo Run & Logged Outputs
 
+Commands executed for the full 3-phase end-to-end run (`seed=42`, CPU):
+
+```powershell
+python collect_and_annotate.py --target-images 155
+python dataset.py
+python train.py --epochs 10 --batch-size 8 --image-size 192 --lr 0.001 --patience 4
+python llm_auditor.py --backend local --demo
+```
+
 ### 1. Phase 1 — Collection, Annotation & Schema Validation
 
 ```text
@@ -185,24 +194,40 @@ Built strictly from `torch.nn` primitives (zero `torchvision.models`, `timm`, or
 
 ### 4. Phase 3 — Agentic RAG & Python Tool-Calling Audit Outputs
 
-#### Tool 1: `compute_bbox_area_audit()`
-- **Total Inspected Annotations:** `873` across `155` images
-- **BBox Pixel Area Quantiles:** `min=785.4`, `p5=9613.1`, `p25=42978.7`, `median=166218.0`, `p75=776544.4`, `p95=1435550.9`, `max=2790724.0`
-- **Suspiciously Small Boxes (`<2500 px^2` or `<0.5%` image area):** `23` detected (smallest: `ann#177` in `pcb_0031_6770f6200f.jpg`, category `connector`, `bbox=[1224.6, 41.8, 23.9, 32.9]`, `785.4 px^2`, `0.085%` of image area)
-- **Oversized Boxes (`>95%` image area):** `79` (e.g., `ann#464` in `pcb_0084_b2dd029948.jpg`, `99.993%`)
-- **Extreme Aspect Ratios (`>8.0` or `<0.125`):** `3` (e.g., `ann#351` in `pcb_0066_b0b811060b.jpg`, `connector`, aspect ratio `16.28`)
+#### Tool Output Highlights
+- **Tool 1 (`compute_bbox_area_audit`):** `873` annotations across `155` images (`min=785.4`, `median=166218.0`, `max=2790724.0` px²); `23` small anomalies (`<2500 px^2` or `<0.5%` image area, smallest `ann#177` in `pcb_0031_6770f6200f.jpg` at `785.4 px^2`), `79` oversized (`>95%`), `3` extreme aspect ratios (`>8.0` or `<0.125`, e.g. `ann#351` at `16.28`).
+- **Tool 2 (`compute_class_imbalance_report`):** Imbalance ratio `2.59` (**MODERATE**) across `circuit_board` (`345`, `39.52%`), `microchip` (`224`, `25.66%`), `capacitor` (`171`, `19.59%`), and `connector` (`133`, `15.23%`).
+- **Tool 3 (`analyze_training_health`) + Vector Store (`171` chunks, `384`-d):** Best checkpoint at Epoch `8` (`val_loss=2.0134`, `val_fg_IoU=0.7269`, `val_bbox_IoU=0.6824`, `val_cls_acc=0.8705`), final Epoch `10` (`train_loss=2.0398`, `val_loss=2.0190`), generalization gap (`val - train`) `-0.0208`.
 
-#### Tool 2: `compute_class_imbalance_report()`
-- **Imbalance Ratio (Max / Min Non-Zero):** `2.59` (**MODERATE**)
-- **Per-Category Distribution:**
-  - `circuit_board`: `345` (`39.52%` share, `100.0%` image coverage, median rel area `32.60%`)
-  - `microchip`: `224` (`25.66%` share, `92.9%` image coverage, median rel area `69.33%`)
-  - `capacitor`: `171` (`19.59%` share, `67.1%` image coverage, median rel area `4.25%`)
-  - `connector`: `133` (`15.23%` share, `52.9%` image coverage, median rel area `2.21%`)
+#### Logged Demo Console Transcript Excerpt (from [`logs/auditor_demo.txt`](logs/auditor_demo.txt))
 
-#### Tool 3: `analyze_training_health()` + Vector Store Retrieval (`171` chunks, `384`-d)
-- **Best Checkpoint:** Epoch `8` (`val_loss=2.0134`, `val_fg_IoU=0.7269`, `val_bbox_IoU=0.6824`, `val_cls_acc=0.8705`)
-- **Final Epoch (10):** `train_loss=2.0398`, `val_loss=2.0190`, `val_fg_IoU=0.739`, `val_bbox_IoU=0.688`
-- **Generalization Gap (`val - train`):** `-0.0208` (healthy convergence with no overfitting)
-- **Top Vector Store Hits:** `training_epoch_1` (`0.5739`), `training_epoch_7` (`0.5720`), `training_epoch_8` (`0.5718`)
-- **Full End-to-End Demo Transcript:** Recorded in [`logs/auditor_demo.txt`](logs/auditor_demo.txt) across all 3 scenarios (`compute_bbox_area_audit`, `compute_class_imbalance_report`, `analyze_training_health`).
+```text
+==============================================================================
+Scenario 1 - Bounding Box Area & Small-Object Anomaly Audit
+Query: Inspect the COCO annotations for suspiciously small bounding boxes (below 2500 px^2 or 0.5% of image area) and summarize the area distribution with concrete annotation IDs and filenames.
+==============================================================================
+Retrieved RAG Chunks:
+  - category_microchip (sim=0.4854): Category 'microchip' (id=2): 224 instances (25.7% of dataset). BBox pixel area min=4599.5, median=756154.1, max=2401628.2. Relative image area mean=56.01%....
+  - dataset_overview (sim=0.485): Dataset Overview: 155 PCB images, 873 total annotations across 4 categories (circuit_board, microchip, capacitor, connector). Image width range 1280-1280px (med...
+  - category_circuit_board (sim=0.4771): Category 'circuit_board' (id=1): 345 instances (39.5% of dataset). BBox pixel area min=1651.3, median=399871.0, max=2790724.0. Relative image area mean=41.42%....
+  - image_100 (sim=0.4658): Image id=100 file=pcb_0101_534d2831b8.jpg resolution=1280x1152 has 2 objects: ann#559 circuit_board bbox=[24,12,1236,1115] area=1377451px (93.41%); ann#560 micr...
+
+[Tool Call #1] compute_bbox_area_audit({"min_area_px": 2500.0})
+Tool Output Summary: {"total_inspected_annotations": 873, "category_filter": "ALL", "thresholds": {"min_area_px": 2500.0, "min_relative_area_pct": 0.5, "max_relative_area_pct": 95.0}, "bbox_area_px_stats": {"min": 785.4, "p5": 9613.1, "p25": 42978.7, "median": 166218.0, "p75": 776544.4, "p95": 1435550.9, "max": 2790724.0}, "relative_area_pct_median": 13.022, "suspiciously_small_count": 23, "smallest_anomalies_top8": [{"annotation_id": 177, "image_id": 31, "file_name": "pcb_0031_6770f6200f.jpg", "category": "connector", "bbox": [1224.6, 41.8, 23.9, 32.9], "bbox_area_px": 785.4, "mask_area_px": 552.0, "relative_area_pct": 0.085, "aspect_ratio": 0.72}, {"annotation_...
+
+==============================================================================
+Scenario 2 - Class Imbalance & Representation Audit
+Query: Analyze class distribution and class imbalance across all categories in the PCB dataset, and explain how it impacts segmentation and classification.
+==============================================================================
+[Tool Call #1] compute_class_imbalance_report({})
+Tool Output Summary: {"total_images": 155, "total_annotations": 873, "num_categories": 4, "imbalance_ratio_max_to_min_nonzero": 2.59, "has_zero_count_classes": false, "severity": "MODERATE", "per_class_breakdown": [{"category": "circuit_board", "instance_count": 345, "share_pct": 39.52, "image_coverage_pct": 100.0, "mean_bbox_area_px": 553294.4, "median_relative_area_pct": 32.6}, ...]}
+
+==============================================================================
+Scenario 3 - Training Convergence & Dataset Health Synthesis
+Query: Evaluate the AuglePCBNet PyTorch training metrics log alongside the dataset class distribution to diagnose whether overfitting or under-segmentation is driven by data imbalance.
+==============================================================================
+[Tool Call #1] analyze_training_health({})
+Tool Output Summary: {"model_name": "AuglePCBNet", "trainable_parameters": 1860845, "epochs_completed": 10, "best_epoch": 8, "early_stopped": false, "initial_train_loss": 3.1055, "final_train_loss": 2.0398, "initial_val_loss": 2.669, "best_val_loss": 2.0134, "final_val_loss": 2.019, "generalization_gap_val_minus_train": -0.0208, "best_val_metrics": {"total": 2.0134, "seg": 0.932, "bbox": 0.4138, "cls": 0.5758, "cls_acc": 0.8705, "bbox_iou": 0.6824, "fg_iou": 0.7269}, "max_gradient_norm": 5.0}...
+```
+
+Full transcript across all 3 scenarios is saved in [`logs/auditor_demo.txt`](logs/auditor_demo.txt).
